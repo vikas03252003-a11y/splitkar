@@ -236,7 +236,7 @@ async function firebaseStore(cfg) {
   let db;
   try { db = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) }); }
   catch { db = F.getFirestore(app); }
-  try { await A.getRedirectResult(auth); } catch (e) { console.warn(e); }
+  try { await A.getRedirectResult(auth); } catch (e) { console.warn(e); window.__redirectError = e; }
   const snapList = s => s.docs.map(d => ({ id: d.id, ...d.data() }));
   return {
     kind: 'firebase',
@@ -245,7 +245,9 @@ async function firebaseStore(cfg) {
       const p = new A.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
       try { await A.signInWithPopup(auth, p); }
       catch (e) {
-        if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/cancelled-popup-request'].includes(e.code)) return A.signInWithRedirect(auth, p);
+        // Pop-ups often fail inside in-app browsers: fall back to a full-page Google sign-in
+        if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/cancelled-popup-request',
+             'auth/network-request-failed', 'auth/web-storage-unsupported', 'auth/internal-error'].includes(e.code)) return A.signInWithRedirect(auth, p);
         throw e;
       }
     },
@@ -359,6 +361,8 @@ function renderLogin(msg = '') {
     ${S.pendingJoin ? '<p>Sign in to join the group you were invited to.</p>' : ''}
     ${msg ? `<p style="color:#FDBA74">${esc(msg)}</p>` : ''}
     ${S.store?.kind === 'demo' ? '<p>Demo mode: nothing leaves this browser.</p>' : ''}
+    ${S.cfg ? `<p style="font-size:13px">Connected to <b>${esc(S.cfg.projectId)}</b> · sign-in via ${esc(S.cfg.authDomain)}<br>
+      <a href="?reset" style="color:#A7F3D0">Re-paste Firebase settings</a></p>` : ''}
   </div>`;
 }
 
@@ -746,6 +750,8 @@ document.addEventListener('click', async ev => {
     else if (a === 'saveCfg') {
       const c = parsePastedConfig($('#cfgText').value);
       if (!c) { $('#cfgErr').textContent = 'Couldn’t find apiKey, authDomain and projectId in that text.'; return; }
+      if (!/^AIza[0-9A-Za-z_-]{20,}$/.test(c.apiKey)) { $('#cfgErr').textContent = 'The apiKey looks incomplete. Copy the whole block again.'; return; }
+      if (!/\.(firebaseapp\.com|web\.app)$/.test(c.authDomain)) { $('#cfgErr').textContent = 'authDomain should end with .firebaseapp.com. Copy the whole block again.'; return; }
       LS.set('splitkar_cfg', c); location.reload();
     }
     else if (a === 'open') { S.gid = b.dataset.id; S.tab = 'expenses'; render(); window.scrollTo(0, 0); }
@@ -761,7 +767,10 @@ document.addEventListener('click', async ev => {
     else if (a === 'joinCode') openJoinCode();
   } catch (e) {
     console.error(e); b.disabled = false;
-    const msg = e.code === 'auth/unauthorized-domain' ? 'This web address isn’t allowed yet. Add it under Firebase → Authentication → Settings → Authorized domains.' : (e.message || String(e));
+    const msg = e.code === 'auth/unauthorized-domain' ? 'This web address isn’t allowed yet. Add it under Firebase → Authentication → Settings → Authorized domains.'
+      : e.code === 'auth/network-request-failed' ? 'Couldn’t reach Google. If this page opened inside another app, tap ⋮ → Open in Chrome. Also pause any ad blocker or Private DNS, then try again.'
+      : e.code === 'auth/operation-not-allowed' ? 'Google sign-in is switched off. In Firebase → Authentication → Sign-in method, enable Google.'
+      : (e.message || String(e));
     if (!S.user) renderLogin(msg); else toast(msg);
   }
 });
@@ -770,7 +779,9 @@ async function start() {
   S.balMode = LS.get('splitkar_bal', 'people');
   const h = readHash();
   if (h.join) S.pendingJoin = h.join;
-  const demo = new URLSearchParams(location.search).has('demo');
+  const qs = new URLSearchParams(location.search);
+  if (qs.has('reset')) { try { localStorage.removeItem('splitkar_cfg'); } catch {} history.replaceState(null, '', location.pathname); }
+  const demo = qs.has('demo');
   S.cfg = demo ? null : getConfig();
   if (!demo && !S.cfg) { renderSetup(); return; }
   try { S.store = demo ? demoStore() : await firebaseStore(S.cfg); }
@@ -780,7 +791,12 @@ async function start() {
     groupsUnsub && groupsUnsub(); groupsUnsub = null;
     Object.values(S.unsub).forEach(f => f && f()); S.unsub = {}; S.data = {};
     S.user = u; S.groups = [];
-    if (!u) { render(); return; }
+    if (!u) {
+      render();
+      const re = window.__redirectError; window.__redirectError = null;
+      if (re) renderLogin(re.code === 'auth/network-request-failed' ? 'Couldn’t reach Google. Open this page in Chrome (⋮ → Open in Chrome) and pause any ad blocker, then try again.' : (re.message || String(re)));
+      return;
+    }
     S.profile = (await S.store.getProfile(u.uid).catch(() => null)) || null;
     if (!S.profile) { S.profile = { name: u.name || 'Me', upi: '' }; S.store.saveProfile(u.uid, S.profile).catch(() => {}); }
     let first = true;

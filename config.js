@@ -1,5 +1,6 @@
-// For Firebase JS SDK v7.20.0 and later, measurementId is optional
-window.FIREBASE_CONFIG {
+// Firebase settings for Splitkar (project: spilt-f1e2e).
+// These values are not secret: your data is protected by the security rules in firestore.rules.
+window.FIREBASE_CONFIG = {
   apiKey: "AIzaSyD0UCgDGS4P-uqn5xeDM4APwAnCPsTUn_Q",
   authDomain: "spilt-f1e2e.firebaseapp.com",
   projectId: "spilt-f1e2e",
