@@ -1,11 +1,10 @@
-// Paste your Firebase web app settings here (Firebase console → Project settings → Your apps → Config).
-// These values are not secret: your data is protected by the security rules in firestore.rules.
-// You can also leave this empty and paste the settings on the app's first screen instead.
-window.FIREBASE_CONFIG = {
-  // apiKey: "...",
-  // authDomain: "your-project.firebaseapp.com",
-  // projectId: "your-project",
-  // storageBucket: "your-project.appspot.com",
-  // messagingSenderId: "...",
-  // appId: "..."
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+window.FIREBASE_CONFIG {
+  apiKey: "AIzaSyD0UCgDGS4P-uqn5xeDM4APwAnCPsTUn_Q",
+  authDomain: "spilt-f1e2e.firebaseapp.com",
+  projectId: "spilt-f1e2e",
+  storageBucket: "spilt-f1e2e.firebasestorage.app",
+  messagingSenderId: "430408838851",
+  appId: "1:430408838851:web:27454c6953fc576399fc76",
+  measurementId: "G-3K919TWY75"
 };
