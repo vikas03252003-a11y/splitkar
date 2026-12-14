@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Splitkar</title>
+<meta name="theme-color" content="#0F3D2E">
+<meta name="description" content="Split group expenses with friends. Sign in with Google, add expenses, see who owes whom.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230F3D2E'/%3E%3Cpath d='M18 40c4 5 10 7 16 6 7-1 11-5 11-10 0-12-26-6-26-17 0-5 5-9 12-9 6 0 10 2 13 6' fill='none' stroke='%2334D399' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#F4F6F3,#0B120F);--card:light-dark(#FFFFFF,#131D18);--ink:light-dark(#0E1A14,#EAF2EC);--mute:light-dark(#5E6E65,#98A89E);
+ --line:light-dark(#E3E8E3,#22302A);--brand:#0F3D2E;--accent:#10B981;--accent-ink:light-dark(#047857,#34D399);
+ --owe:light-dark(#C2410C,#FB923C);--get:light-dark(#047857,#34D399);--soft:light-dark(#ECF7F1,#14261E)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px}
+.btn{border:0;border-radius:14px;min-height:48px;padding:0 18px;font-weight:700;background:var(--accent);color:#04261A}
+.btn.ghost{background:var(--soft);color:var(--accent-ink)}
+.btn.plain{background:transparent;color:var(--accent-ink);padding:0 10px}
+.btn.danger{background:transparent;color:var(--owe)}
+.btn.wide{width:100%}
+.muted{color:var(--mute)}
+.input{width:100%;min-height:48px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);padding:10px 12px;font-size:16px}
+.input:focus{border-color:var(--accent);outline:none}
+label.lbl{display:block;font-size:13px;font-weight:600;color:var(--mute);margin:14px 0 6px}
+.av{width:36px;height:36px;border-radius:50%;display:inline-grid;place-items:center;font-weight:800;font-size:14px;color:#fff;flex:none;overflow:hidden}
+.av img{width:100%;height:100%;object-fit:cover}
+.owe{color:var(--owe)}.get{color:var(--get)}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--brand);color:#EAF7F0;padding:calc(14px + env(safe-area-inset-top)) 0 18px}
+.top .row{display:flex;align-items:center;gap:12px}
+.top h1{font-size:26px;line-height:1.05;margin:0;font-weight:800;letter-spacing:-.02em}
+.top .sub{color:#A7D8C2;font-size:14px}
+.iconbtn{width:44px;height:44px;border-radius:12px;border:0;background:rgba(255,255,255,.1);color:#fff;display:grid;place-items:center;flex:none}
+.hero{margin-top:14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.hero div{background:rgba(255,255,255,.08);border-radius:14px;padding:12px 14px}
+.hero b{display:block;font-size:22px;line-height:1.15}
+.hero small{color:#A7D8C2;font-size:13px}
+</style>
+<header class="top" id="top"></header>
+
+<style>
+main{padding-bottom:110px}
+.list{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;gap:12px;align-items:center;width:100%;text-align:start}
+.card .grow{flex:1}
+.card .t{font-weight:700;overflow-wrap:anywhere}
+.card .s{font-size:13px;color:var(--mute)}
+.amt{text-align:end;font-weight:700;white-space:nowrap}
+.amt small{display:block;font-weight:500;font-size:12px}
+.tabs{display:flex;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;margin-top:16px;position:sticky;top:8px;z-index:5}
+.tabs button{flex:1 1 auto;border:0;background:transparent;border-radius:10px;min-height:42px;font-weight:700;color:var(--mute);font-size:14px;white-space:nowrap;padding:0 10px}
+.tabs button[aria-selected=true]{background:var(--brand);color:#EAF7F0}
+.day{font-size:13px;font-weight:700;color:var(--mute);margin:14px 4px 0}
+.empty{text-align:center;color:var(--mute);padding:40px 16px}
+.empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:4px}
+.fab{position:fixed;right:max(16px,calc(50vw - 304px));bottom:calc(20px + env(safe-area-inset-bottom));border:0;border-radius:18px;min-height:56px;padding:0 22px;background:var(--accent);color:#04261A;font-weight:800;box-shadow:0 10px 24px rgba(4,38,26,.3);z-index:20}
+.seg{display:flex;gap:6px;margin-top:14px;flex-wrap:wrap}
+.seg button{border:1.5px solid var(--line);background:var(--card);border-radius:999px;min-height:40px;padding:0 14px;font-weight:600;font-size:14px}
+.seg button[aria-pressed=true]{border-color:var(--accent);background:var(--soft);color:var(--accent-ink)}
+.person{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.person .head{display:flex;gap:12px;align-items:center}
+.person ul{list-style:none;margin:10px 0 0;padding:0 0 0 48px;display:flex;flex-direction:column;gap:6px;font-size:15px}
+.transfer{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center}
+.chips{display:flex;gap:-8px;margin-top:12px}
+.chips .av{width:30px;height:30px;border:2px solid var(--brand);margin-inline-start:-8px;font-size:12px}
+.chips .av:first-child{margin-inline-start:0}
+</style>
+<main class="wrap" id="main"><p class="muted" style="padding:40px 0;text-align:center">Loading…</p></main>
+<button class="fab" id="fab" hidden></button>
+
+<style>
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:40;display:none}
+.scrim.on{display:block}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;background:var(--bg);border-radius:22px 22px 0 0;max-height:92vh;overflow:auto;transform:translateY(105%);transition:transform .22s ease;padding:8px 0 calc(20px + env(safe-area-inset-bottom))}
+.sheet.on{transform:none}
+.sheet .grab{width:44px;height:5px;border-radius:9px;background:var(--line);margin:4px auto 8px}
+.sheet h2{font-size:22px;margin:4px 0 4px;letter-spacing:-.01em}
+.who{display:flex;flex-direction:column;gap:8px}
+.who label{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:8px 12px;min-height:56px}
+.who label.on{border-color:var(--accent)}
+.who input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
+.who .val{width:96px;min-height:40px;border:1.5px solid var(--line);border-radius:10px;padding:6px 8px;text-align:end;background:var(--bg)}
+.who .share{font-weight:700;white-space:nowrap}
+.bigamt{display:flex;align-items:center;gap:8px;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:6px 14px}
+.bigamt span{font-size:26px;font-weight:800;color:var(--mute)}
+.bigamt input{border:0;background:transparent;font-size:32px;font-weight:800;width:100%;min-height:56px;outline:none}
+.err{color:var(--owe);font-size:14px;font-weight:600;min-height:20px;margin-top:8px}
+.actions{display:flex;gap:10px;margin-top:18px}
+.actions .btn{flex:1}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#0E1A14;color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
+.toast.on{opacity:1}
+.login{min-height:100vh;display:grid;align-content:center;gap:18px;padding:32px 20px;background:var(--brand);color:#EAF7F0;text-align:center}
+.login h1{font-size:44px;margin:0;line-height:1.05;letter-spacing:-.03em}
+.login p{color:#A7D8C2;margin:0 auto;max-width:30ch}
+.gbtn{display:inline-flex;align-items:center;justify-content:center;gap:12px;background:#fff;color:#1F1F1F;border:0;border-radius:999px;min-height:54px;padding:0 26px;font-weight:700;margin:0 auto}
+.art{margin:6px auto 4px;width:min(260px,70vw)}
+</style>
+<div class="scrim" id="scrim"></div>
+<section class="sheet" id="sheet" role="dialog" aria-modal="true"></section>
+<div class="toast" id="toast"></div>
+
+<script src="config.js"></script>
+<script type="module">
+{
+// ---------------------------------------------------------------- helpers
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS = { get(k, d){ try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+             set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+const toast = (t) => { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2600); };
+const rid = (n = 12) => { const a = crypto.getRandomValues(new Uint8Array(n)); return Array.from(a, x => 'abcdefghijkmnpqrstuvwxyz23456789'[x % 32]).join(''); };
+const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+const COLORS = ['#0F766E','#7C3AED','#DB2777','#EA580C','#2563EB','#059669','#B45309','#4F46E5','#0891B2','#BE123C'];
+const colorOf = id => COLORS[[...String(id)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % COLORS.length];
+const initials = n => (String(n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('') || '?').toUpperCase();
+function avatar(p, size = 36) {
+  const st = `width:${size}px;height:${size}px;background:${colorOf(p.id)}`;
+  if (p.photo && /^https:\/\//.test(p.photo)) return `<span class="av" style="${st}"><img src="${esc(p.photo)}" alt="" referrerpolicy="no-referrer"></span>`;
+  return `<span class="av" style="${st};font-size:${Math.round(size * .38)}px">${esc(initials(p.name))}</span>`;
+}
+
+// Money is kept in the smallest unit (paise) as whole numbers, so totals always add up exactly.
+const toMinor = s => { const v = String(s ?? '').replace(/[^\d.]/g, ''); if (!v) return 0; const n = Math.round(parseFloat(v) * 100); return Number.isFinite(n) ? n : 0; };
+const fmtCache = {};
+const fmt = (minor, cur = 'INR') => {
+  const f = fmtCache[cur] ||= new Intl.NumberFormat(cur === 'INR' ? 'en-IN' : undefined, { style: 'currency', currency: cur, maximumFractionDigits: 2, minimumFractionDigits: 0 });
+  return f.format((minor || 0) / 100);
+};
+
+// ---------------------------------------------------------------- split maths
+// mode: 'equal' | 'exact' | 'shares'. inputs: {personId: text} for exact/shares.
+function computeShares(total, mode, ids, inputs = {}) {
+  if (!(total > 0)) return { error: 'Enter an amount' };
+  if (!ids.length) return { error: 'Tick at least one person' };
+  const out = {};
+  if (mode === 'equal') {
+    const base = Math.floor(total / ids.length); let rem = total - base * ids.length;
+    ids.forEach(id => { out[id] = base + (rem > 0 ? 1 : 0); rem--; });
+    return { shares: out };
+  }
+  if (mode === 'exact') {
+    let sum = 0;
+    ids.forEach(id => { out[id] = toMinor(inputs[id]); sum += out[id]; });
+    if (sum !== total) return { shares: out, error: sum < total ? `${fmt(total - sum, curNow())} left to assign` : `${fmt(sum - total, curNow())} too much` };
+    return { shares: out };
+  }
+  // shares (weights)
+  const w = ids.map(id => Math.max(0, parseFloat(inputs[id] ?? '1') || 0));
+  const W = w.reduce((a, b) => a + b, 0);
+  if (!(W > 0)) return { error: 'Give at least one person a share' };
+  const raw = w.map(x => total * x / W), fl = raw.map(Math.floor);
+  let rem = total - fl.reduce((a, b) => a + b, 0);
+  raw.map((x, i) => [x - fl[i], i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (rem > 0) { fl[i]++; rem--; } });
+  ids.forEach((id, i) => out[id] = fl[i]);
+  return { shares: out };
+}
+
+// debt[a][b] = how much a owes b (before netting)
+function ledger(expenses, settlements) {
+  const d = {};
+  const add = (a, b, v) => { if (a === b || !v) return; (d[a] ||= {})[b] = (d[a][b] || 0) + v; };
+  for (const e of expenses) for (const [p, v] of Object.entries(e.shares || {})) add(p, e.paidBy, v);
+  for (const s of settlements) add(s.to, s.from, s.amount);   // a payment cancels debt in the other direction
+  return d;
+}
+// Net pairwise: positive pair[a][b] means a owes b
+function pairwise(expenses, settlements, ids) {
+  const d = ledger(expenses, settlements), pair = {};
+  for (const a of ids) for (const b of ids) if (a < b) {
+    const v = (d[a]?.[b] || 0) - (d[b]?.[a] || 0);
+    if (v > 0) (pair[a] ||= {})[b] = v; else if (v < 0) (pair[b] ||= {})[a] = -v;
+  }
+  return pair;
+}
+// net[id] > 0: gets money back; < 0: owes
+function nets(expenses, settlements, ids) {
+  const n = Object.fromEntries(ids.map(i => [i, 0]));
+  for (const e of expenses) { n[e.paidBy] = (n[e.paidBy] || 0) + (e.amount || 0); for (const [p, v] of Object.entries(e.shares || {})) n[p] = (n[p] || 0) - v; }
+  for (const s of settlements) { n[s.from] = (n[s.from] || 0) + s.amount; n[s.to] = (n[s.to] || 0) - s.amount; }
+  return n;
+}
+// Fewest payments: biggest debtor pays biggest creditor, repeat
+function simplify(net) {
+  const cr = [], dr = [];
+  for (const [id, v] of Object.entries(net)) { if (v > 0) cr.push([id, v]); else if (v < 0) dr.push([id, -v]); }
+  const out = [];
+  while (cr.length && dr.length) {
+    cr.sort((a, b) => b[1] - a[1]); dr.sort((a, b) => b[1] - a[1]);
+    const c = cr[0], d = dr[0], x = Math.min(c[1], d[1]);
+    out.push({ from: d[0], to: c[0], amount: x });
+    c[1] -= x; d[1] -= x;
+    if (!c[1]) cr.shift(); if (!d[1]) dr.shift();
+  }
+  return out;
+}
+window.__split = { computeShares, pairwise, nets, simplify, toMinor };   // used by the self-test
+
+// ---------------------------------------------------------------- config
+function readHash() { return Object.fromEntries(location.hash.replace(/^#/, '').split('&').filter(Boolean).map(kv => { const i = kv.indexOf('='); return [kv.slice(0, i), decodeURIComponent(kv.slice(i + 1))]; })); }
+const b64e = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const b64d = s => decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/'))));
+function getConfig() {
+  const fromFile = window.FIREBASE_CONFIG;
+  if (fromFile && fromFile.apiKey) return fromFile;
+  const h = readHash();
+  if (h.cfg) { try { const c = JSON.parse(b64d(h.cfg)); if (c.apiKey) { LS.set('splitkar_cfg', c); return c; } } catch {} }
+  const saved = LS.get('splitkar_cfg', null);
+  return saved && saved.apiKey ? saved : null;
+}
+function parsePastedConfig(text) {
+  const t = String(text || '');
+  const pick = k => (t.match(new RegExp(`["']?${k}["']?\\s*:\\s*["']([^"']+)["']`)) || [])[1];
+  const c = {};
+  for (const k of ['apiKey', 'authDomain', 'projectId', 'storageBucket', 'messagingSenderId', 'appId']) { const v = pick(k); if (v) c[k] = v; }
+  return c.apiKey && c.projectId && c.authDomain ? c : null;
+}
+
+// ---------------------------------------------------------------- data stores
+const FB = 'https://www.gstatic.com/firebasejs/10.14.1/';
+async function firebaseStore(cfg) {
+  const [{ initializeApp }, A, F] = await Promise.all([import(FB + 'firebase-app.js'), import(FB + 'firebase-auth.js'), import(FB + 'firebase-firestore.js')]);
+  const app = initializeApp(cfg);
+  const auth = A.getAuth(app);
+  let db;
+  try { db = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) }); }
+  catch { db = F.getFirestore(app); }
+  try { await A.getRedirectResult(auth); } catch (e) { console.warn(e); }
+  const snapList = s => s.docs.map(d => ({ id: d.id, ...d.data() }));
+  return {
+    kind: 'firebase',
+    onAuth: cb => A.onAuthStateChanged(auth, u => cb(u && { uid: u.uid, name: u.displayName || u.email, email: u.email, photo: u.photoURL })),
+    async signIn() {
+      const p = new A.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
+      try { await A.signInWithPopup(auth, p); }
+      catch (e) {
+        if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/cancelled-popup-request'].includes(e.code)) return A.signInWithRedirect(auth, p);
+        throw e;
+      }
+    },
+    signOut: () => A.signOut(auth),
+    getProfile: async uid => { const s = await F.getDoc(F.doc(db, 'users', uid)); return s.exists() ? s.data() : null; },
+    saveProfile: (uid, p) => F.setDoc(F.doc(db, 'users', uid), p, { merge: true }),
+    watchGroups: (uid, cb, err) => F.onSnapshot(F.query(F.collection(db, 'groups'), F.where('members', 'array-contains', uid)), s => cb(snapList(s)), err),
+    async createGroup(g) { const r = F.doc(F.collection(db, 'groups')); await F.setDoc(r, { ...g, createdAt: F.serverTimestamp() }); return r.id; },
+    joinGroup: (gid, code, uid, info) => F.updateDoc(F.doc(db, 'groups', gid), { members: F.arrayUnion(uid), ['memberInfo.' + uid]: info, joinCode: code }),
+    updateGroup: (gid, patch) => F.updateDoc(F.doc(db, 'groups', gid), patch),
+    removeMember: (gid, uid) => F.updateDoc(F.doc(db, 'groups', gid), { members: F.arrayRemove(uid) }),
+    deleteGroup: (gid) => F.deleteDoc(F.doc(db, 'groups', gid)),
+    watch: (gid, sub, cb, err) => F.onSnapshot(F.collection(db, 'groups', gid, sub), s => cb(snapList(s)), err),
+    add: (gid, sub, data) => F.addDoc(F.collection(db, 'groups', gid, sub), { ...data, createdAt: F.serverTimestamp() }),
+    update: (gid, sub, id, data) => F.updateDoc(F.doc(db, 'groups', gid, sub, id), { ...data, updatedAt: F.serverTimestamp() }),
+    remove: (gid, sub, id) => F.deleteDoc(F.doc(db, 'groups', gid, sub, id)),
+  };
+}
+
+// Demo mode (?demo): same app, data kept only in this browser. Lets you try it before setting up Firebase.
+function demoStore() {
+  const key = 'splitkar_demo';
+  const st = LS.get(key, null) || (() => {
+    const me = 'u_me', g = 'g_trip';
+    return {
+      user: null,
+      users: { u_me: { name: 'You' } },
+      groups: { [g]: { name: 'Goa trip', currency: 'INR', members: [me], createdBy: me, inviteCode: 'demo1234',
+        memberInfo: { [me]: { name: 'You' } }, guests: { x_rahul: { name: 'Rahul' }, x_priya: { name: 'Priya' } } } },
+      sub: { [g]: { expenses: {
+        e1: { desc: 'Beach shack dinner', amount: 360000, paidBy: me, mode: 'equal', shares: { u_me: 120000, x_rahul: 120000, x_priya: 120000 }, date: todayStr(), createdBy: me },
+        e2: { desc: 'Scooter rental', amount: 150000, paidBy: 'x_rahul', mode: 'equal', shares: { x_rahul: 75000, x_priya: 75000 }, date: todayStr(), createdBy: me } }, settlements: {} } }
+    };
+  })();
+  const subs = new Set();
+  const save = () => { LS.set(key, st); subs.forEach(f => f()); };
+  const list = o => Object.entries(o || {}).map(([id, v]) => ({ id, ...v }));
+  const watchFn = (fn) => { subs.add(fn); setTimeout(fn, 30); return () => subs.delete(fn); };
+  let authCb = null;
+  return {
+    kind: 'demo',
+    onAuth: cb => { authCb = cb; setTimeout(() => cb(st.user), 30); return () => {}; },
+    async signIn() { st.user = { uid: 'u_me', name: 'You (demo)', email: 'demo@example.com', photo: '' }; save(); authCb && authCb(st.user); },
+    async signOut() { st.user = null; save(); authCb && authCb(null); },
+    getProfile: async uid => st.users[uid] || null,
+    saveProfile: async (uid, p) => { st.users[uid] = { ...(st.users[uid] || {}), ...p }; save(); },
+    watchGroups: (uid, cb) => watchFn(() => cb(list(st.groups).filter(g => g.members.includes(uid)))),
+    async createGroup(g) { const id = 'g_' + rid(6); st.groups[id] = g; st.sub[id] = { expenses: {}, settlements: {} }; save(); return id; },
+    async joinGroup(gid, code, uid, info) { const g = st.groups[gid]; if (!g || g.inviteCode !== code) throw new Error('Invite not valid'); if (!g.members.includes(uid)) g.members.push(uid); g.memberInfo[uid] = info; save(); },
+    async updateGroup(gid, patch) {
+      const g = st.groups[gid];
+      for (const [k, v] of Object.entries(patch)) { const parts = k.split('.'); let o = g; while (parts.length > 1) { const p = parts.shift(); o = o[p] ||= {}; } if (v === null) delete o[parts[0]]; else o[parts[0]] = v; }
+      save();
+    },
+    async removeMember(gid, uid) { const g = st.groups[gid]; g.members = g.members.filter(x => x !== uid); save(); },
+    async deleteGroup(gid) { delete st.groups[gid]; delete st.sub[gid]; save(); },
+    watch: (gid, sub, cb) => watchFn(() => cb(list(st.sub[gid]?.[sub]))),
+    async add(gid, sub, data) { (st.sub[gid] ||= { expenses: {}, settlements: {} })[sub]['d_' + rid(6)] = { ...data, createdAt: Date.now() }; save(); },
+    async update(gid, sub, id, data) { st.sub[gid][sub][id] = { ...st.sub[gid][sub][id], ...data }; save(); },
+    async remove(gid, sub, id) { delete st.sub[gid][sub][id]; save(); },
+  };
+}
+
+// ---------------------------------------------------------------- state
+const S = { store: null, user: null, profile: null, groups: [], gid: null, tab: 'expenses', balMode: 'people',
+  data: {}, unsub: {}, pendingJoin: null, cfg: null };
+const curNow = () => group()?.currency || 'INR';
+const group = () => S.groups.find(g => g.id === S.gid);
+function people(g) {
+  if (!g) return [];
+  const m = (g.members || []).map(id => ({ id, name: g.memberInfo?.[id]?.name || 'Member', photo: g.memberInfo?.[id]?.photo, upi: g.memberInfo?.[id]?.upi }));
+  const x = Object.entries(g.guests || {}).map(([id, v]) => ({ id, name: v.name, guest: true }));
+  // Anyone still named in old expenses but no longer in the group
+  const known = new Set([...m, ...x].map(p => p.id));
+  const extra = [];
+  for (const e of S.data[g.id]?.expenses || []) for (const id of [e.paidBy, ...Object.keys(e.shares || {})]) if (!known.has(id)) { known.add(id); extra.push({ id, name: g.formerInfo?.[id]?.name || 'Former member', former: true }); }
+  return [...m, ...x, ...extra];
+}
+const nameOf = (g, id) => id === S.user?.uid ? 'You' : (people(g).find(p => p.id === id)?.name || 'Someone');
+function groupData(gid) {
+  if (!S.data[gid]) {
+    S.data[gid] = { expenses: [], settlements: [], loaded: false };
+    const onErr = e => { console.warn(e); };
+    S.unsub[gid + 'e'] = S.store.watch(gid, 'expenses', l => { S.data[gid].expenses = l; S.data[gid].loaded = true; render(); }, onErr);
+    S.unsub[gid + 's'] = S.store.watch(gid, 'settlements', l => { S.data[gid].settlements = l; render(); }, onErr);
+  }
+  return S.data[gid];
+}
+function myNet(g) {
+  const d = groupData(g.id), ids = people(g).map(p => p.id);
+  return nets(d.expenses, d.settlements, ids)[S.user.uid] || 0;
+}
+
+// ---------------------------------------------------------------- views
+function setTop(html) { $('#top').innerHTML = `<div class="wrap">${html}</div>`; }
+function fab(text, fn) { const f = $('#fab'); if (!text) { f.hidden = true; return; } f.hidden = false; f.textContent = text; f.onclick = fn; }
+
+function renderLogin(msg = '') {
+  $('#top').innerHTML = ''; fab(null);
+  $('#main').innerHTML = '';
+  $('#main').innerHTML = `<div class="login" style="margin:0 -16px">
+    <svg class="art" viewBox="0 0 260 150" aria-hidden="true">
+      <rect x="18" y="30" width="110" height="80" rx="14" fill="#14523D"/><rect x="132" y="30" width="110" height="80" rx="14" fill="#14523D"/>
+      <path d="M130 16v118" stroke="#34D399" stroke-width="4" stroke-dasharray="8 8" stroke-linecap="round"/>
+      <circle cx="50" cy="62" r="14" fill="#F59E0B"/><circle cx="86" cy="62" r="14" fill="#EC4899"/><circle cx="174" cy="62" r="14" fill="#60A5FA"/><circle cx="210" cy="62" r="14" fill="#A78BFA"/>
+      <rect x="34" y="86" width="78" height="10" rx="5" fill="#2F7A5F"/><rect x="148" y="86" width="78" height="10" rx="5" fill="#2F7A5F"/>
+    </svg>
+    <h1>Splitkar</h1>
+    <p>Split trips, flats and dinners with friends. Everyone sees who owes whom, live.</p>
+    <button class="gbtn" data-act="signin"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Continue with Google</button>
+    ${S.pendingJoin ? '<p>Sign in to join the group you were invited to.</p>' : ''}
+    ${msg ? `<p style="color:#FDBA74">${esc(msg)}</p>` : ''}
+    ${S.store?.kind === 'demo' ? '<p>Demo mode: nothing leaves this browser.</p>' : ''}
+  </div>`;
+}
+
+function renderSetup() {
+  $('#top').innerHTML = ''; fab(null);
+  $('#main').innerHTML = `<div style="padding:28px 0">
+    <h1 style="font-size:30px;margin:0 0 6px">Connect Splitkar</h1>
+    <p class="muted">One-time step for the person setting up the app. Paste the <b>firebaseConfig</b> block from Firebase console → Project settings → Your apps. Your friends never see this screen: their invite links carry the settings.</p>
+    <textarea class="input" id="cfgText" rows="9" placeholder="const firebaseConfig = {&#10;  apiKey: &quot;…&quot;,&#10;  authDomain: &quot;…&quot;,&#10;  projectId: &quot;…&quot;, …&#10;};"></textarea>
+    <div class="err" id="cfgErr"></div>
+    <button class="btn wide" data-act="saveCfg">Save and continue</button>
+    <p class="muted" style="margin-top:18px">Just looking? <a href="?demo" style="color:var(--accent-ink);font-weight:700">Try the demo</a> (data stays in this browser).</p>
+  </div>`;
+}
+
+function renderHome() {
+  S.gid = null;
+  const gs = [...S.groups].sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+  let owe = 0, get = 0;
+  for (const g of gs) { const n = myNet(g); if (n < 0) owe -= n; else get += n; }
+  const cur = gs[0]?.currency || 'INR';
+  setTop(`<div class="row"><div style="flex:1"><div class="sub">Hi ${esc((S.profile?.name || S.user.name || '').split(' ')[0])} 👋</div><h1>Your groups</h1></div>
+    <button class="iconbtn" data-act="profile" aria-label="Profile">${avatar({ id: S.user.uid, name: S.profile?.name || S.user.name, photo: S.user.photo }, 32)}</button></div>
+    <div class="hero"><div><small>You owe</small><b>${fmt(owe, cur)}</b></div><div><small>You are owed</small><b>${fmt(get, cur)}</b></div></div>`);
+  const rows = gs.map(g => {
+    const n = myNet(g), ps = people(g);
+    return `<button class="card" data-act="open" data-id="${esc(g.id)}">
+      <span class="av" style="width:46px;height:46px;border-radius:14px;background:${colorOf(g.id)};font-size:18px">${esc(initials(g.name))}</span>
+      <span class="grow"><span class="t">${esc(g.name)}</span><span class="s" style="display:block">${ps.length} ${ps.length === 1 ? 'person' : 'people'}</span></span>
+      <span class="amt ${n < 0 ? 'owe' : n > 0 ? 'get' : 'muted'}">${n ? fmt(Math.abs(n), g.currency) : 'Settled'}<small>${n < 0 ? 'you owe' : n > 0 ? 'you get back' : ''}</small></span></button>`;
+  }).join('');
+  $('#main').innerHTML = `<div class="list">${rows || `<div class="empty"><b>No groups yet</b>Create one for your flat, a trip or a dinner, then invite your friends.</div>`}</div>
+    <div class="actions"><button class="btn ghost" data-act="joinCode">Join with a code</button></div>`;
+  fab('＋ New group', () => openNewGroup());
+}
+
+function renderGroup() {
+  const g = group(); if (!g) { renderHome(); return; }
+  const d = groupData(g.id), ps = people(g), ids = ps.map(p => p.id), cur = g.currency || 'INR';
+  const net = nets(d.expenses, d.settlements, ids), mine = net[S.user.uid] || 0;
+  const total = d.expenses.reduce((a, e) => a + (e.amount || 0), 0);
+  setTop(`<div class="row"><button class="iconbtn" data-act="home" aria-label="Back">←</button>
+      <div style="flex:1"><h1 style="font-size:23px;overflow-wrap:anywhere">${esc(g.name)}</h1><div class="sub">${ps.length} people · spent ${fmt(total, cur)}</div></div>
+      <button class="iconbtn" data-act="invite" aria-label="Invite friends"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6.5 7-6.5s7 2.5 7 6.5"/><path d="M19 8v6M16 11h6"/></svg></button><button class="iconbtn" data-act="settings" aria-label="Group settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button></div>
+    <div class="hero"><div><small>${mine < 0 ? 'You owe' : 'You get back'}</small><b>${fmt(Math.abs(mine), cur)}</b></div>
+      <div><small>Your share so far</small><b>${fmt(d.expenses.reduce((a, e) => a + (e.shares?.[S.user.uid] || 0), 0), cur)}</b></div></div>
+    <div class="chips">${ps.slice(0, 8).map(p => avatar(p, 30)).join('')}</div>`);
+  const tabs = `<div class="tabs" role="tablist">
+    ${[['expenses', 'Expenses'], ['balances', 'Who owes whom'], ['payments', 'Payments']].map(([k, t]) => `<button role="tab" aria-selected="${S.tab === k}" data-act="tab" data-tab="${k}">${t}</button>`).join('')}</div>`;
+  let body = '';
+  if (S.tab === 'expenses') body = expensesView(g, d, cur);
+  else if (S.tab === 'balances') body = balancesView(g, d, ids, cur);
+  else body = paymentsView(g, d, cur);
+  $('#main').innerHTML = tabs + body;
+  fab(S.tab === 'payments' ? '＋ Record payment' : '＋ Add expense', () => S.tab === 'payments' ? openSettle() : openExpense());
+}
+
+function expensesView(g, d, cur) {
+  if (!d.loaded) return `<p class="empty">Loading…</p>`;
+  const list = [...d.expenses].sort((a, b) => (b.date || '').localeCompare(a.date || '') || ((b.createdAt?.seconds ?? b.createdAt ?? 0) - (a.createdAt?.seconds ?? a.createdAt ?? 0)));
+  if (!list.length) return `<div class="empty"><b>No expenses yet</b>Tap “Add expense”, enter who paid, and tick who it’s split between.</div>`;
+  let html = '', last = '';
+  for (const e of list) {
+    if (e.date !== last) { last = e.date; html += `<div class="day">${esc(new Date(e.date + 'T12:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }))}</div>`; }
+    const myShare = e.shares?.[S.user.uid] || 0, iPaid = e.paidBy === S.user.uid;
+    const effect = iPaid ? (e.amount - myShare) : -myShare;
+    const n = Object.keys(e.shares || {}).length;
+    html += `<button class="card" data-act="editExp" data-id="${esc(e.id)}">
+      <span class="av" style="border-radius:12px;background:var(--soft);color:var(--accent-ink);font-size:18px">${esc(emojiFor(e.desc))}</span>
+      <span class="grow"><span class="t">${esc(e.desc || 'Expense')}</span>
+        <span class="s" style="display:block">${esc(nameOf(g, e.paidBy))} paid ${fmt(e.amount, cur)} · split ${n} ${n === 1 ? 'way' : 'ways'}</span></span>
+      <span class="amt ${effect > 0 ? 'get' : effect < 0 ? 'owe' : 'muted'}">${effect ? fmt(Math.abs(effect), cur) : '—'}<small>${effect > 0 ? 'you lent' : effect < 0 ? 'you owe' : 'not involved'}</small></span></button>`;
+  }
+  return `<div class="list" style="margin-top:4px">${html}</div>`;
+}
+function emojiFor(t) {
+  t = String(t || '').toLowerCase();
+  const map = [[/food|dinner|lunch|breakfast|restaurant|pizza|biryani|cafe|coffee|snack|zomato|swiggy/, '🍽'], [/cab|uber|ola|taxi|auto|fuel|petrol|diesel|train|flight|bus|scooter|bike|toll|parking/, '🚕'],
+    [/hotel|stay|airbnb|room|hostel/, '🏨'], [/rent|flat|house/, '🏠'], [/electric|wifi|internet|bill|gas|water/, '💡'], [/grocer|milk|vegetable|blinkit|zepto|bigbasket/, '🛒'],
+    [/movie|ticket|show|game|party|drinks|beer|club/, '🎉'], [/gift/, '🎁'], [/medic|doctor|pharma/, '💊']];
+  for (const [r, e] of map) if (r.test(t)) return e;
+  return '🧾';
+}
+
+function balancesView(g, d, ids, cur) {
+  const ps = people(g), pair = pairwise(d.expenses, d.settlements, ids), net = nets(d.expenses, d.settlements, ids);
+  const seg = `<div class="seg" role="group" aria-label="View">
+    <button aria-pressed="${S.balMode === 'people'}" data-act="bal" data-m="people">Person by person</button>
+    <button aria-pressed="${S.balMode === 'simple'}" data-act="bal" data-m="simple">Fewest payments</button></div>`;
+  if (Object.values(net).every(v => !v)) return seg + `<div class="empty"><b>All settled up 🎉</b>Nobody owes anybody in this group.</div>`;
+  if (S.balMode === 'simple') {
+    const tr = simplify(net);
+    return seg + `<p class="muted" style="font-size:14px;margin:12px 4px 0">The same totals as “person by person”, in the fewest possible payments.</p>
+      <div class="list">${tr.map(t => transferRow(g, t, cur)).join('')}</div>`;
+  }
+  // person by person: who owes whom, for every member
+  const order = [S.user.uid, ...ps.map(p => p.id).filter(id => id !== S.user.uid)].filter(id => ids.includes(id));
+  const cards = order.map(id => {
+    const p = ps.find(x => x.id === id), n = net[id] || 0, lines = [];
+    for (const [b, v] of Object.entries(pair[id] || {})) lines.push(`<li><span class="owe">owes</span> ${esc(nameOf(g, b))} <b>${fmt(v, cur)}</b>${settleBtn(id, b, v)}</li>`);
+    for (const a of ids) if (pair[a]?.[id]) lines.push(`<li><span class="get">gets</span> <b>${fmt(pair[a][id], cur)}</b> from ${esc(nameOf(g, a))}</li>`);
+    return `<div class="person"><div class="head">${avatar(p)}<div style="flex:1"><div class="t" style="font-weight:700">${esc(id === S.user.uid ? 'You' : p.name)}${p.guest ? ' <span class="muted" style="font-size:12px">(no app)</span>' : ''}</div>
+      <div class="s" style="font-size:13px">${n > 0 ? `<span class="get">gets back ${fmt(n, cur)} in total</span>` : n < 0 ? `<span class="owe">owes ${fmt(-n, cur)} in total</span>` : 'settled up'}</div></div></div>
+      ${lines.length ? `<ul>${lines.join('')}</ul>` : ''}</div>`;
+  }).join('');
+  return seg + `<div class="list">${cards}</div>`;
+}
+function settleBtn(from, to, v) {
+  return ` <button class="btn plain" style="min-height:34px;font-size:13px" data-act="settle" data-from="${esc(from)}" data-to="${esc(to)}" data-amt="${v}">Settle</button>`;
+}
+function transferRow(g, t, cur) {
+  const ps = people(g), a = ps.find(p => p.id === t.from) || { id: t.from, name: '?' }, b = ps.find(p => p.id === t.to) || { id: t.to, name: '?' };
+  const upi = t.from === S.user.uid && b.upi && cur === 'INR'
+    ? `<a class="btn ghost" style="display:inline-grid;place-items:center;min-height:38px;font-size:14px;text-decoration:none" href="${esc(upiLink(b, t.amount, g.name))}">Pay by UPI</a>` : '';
+  return `<div class="card transfer">${avatar(a)}<div><div class="t">${esc(nameOf(g, a.id))} → ${esc(nameOf(g, b.id))}</div><div class="s">${fmt(t.amount, cur)}</div></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:end">${upi}<button class="btn ghost" style="min-height:38px;font-size:14px" data-act="settle" data-from="${esc(t.from)}" data-to="${esc(t.to)}" data-amt="${t.amount}">Mark paid</button></div></div>`;
+}
+function upiLink(p, amount, note) {
+  const q = new URLSearchParams({ pa: p.upi, pn: p.name, am: (amount / 100).toFixed(2), cu: 'INR', tn: 'Splitkar: ' + note });
+  return 'upi://pay?' + q.toString();
+}
+
+function paymentsView(g, d, cur) {
+  const list = [...d.settlements].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  if (!list.length) return `<div class="empty"><b>No payments yet</b>When someone pays another person back, record it here (or tap “Settle” in Who owes whom).</div>`;
+  return `<div class="list">${list.map(s => `<button class="card" data-act="editPay" data-id="${esc(s.id)}">
+    <span class="av" style="border-radius:12px;background:var(--soft);color:var(--accent-ink)">💸</span>
+    <span class="grow"><span class="t">${esc(nameOf(g, s.from))} paid ${esc(nameOf(g, s.to))}</span><span class="s" style="display:block">${esc(s.date || '')}${s.note ? ' · ' + esc(s.note) : ''}</span></span>
+    <span class="amt get">${fmt(s.amount, cur)}</span></button>`).join('')}</div>`;
+}
+
+// ---------------------------------------------------------------- sheets
+function openSheet(html, onMount) {
+  $('#sheet').innerHTML = `<div class="grab"></div><div class="wrap">${html}</div>`;
+  $('#sheet').classList.add('on'); $('#scrim').classList.add('on');
+  onMount && onMount($('#sheet'));
+}
+function closeSheet() { $('#sheet').classList.remove('on'); $('#scrim').classList.remove('on'); }
+$('#scrim').onclick = closeSheet;
+
+function openExpense(id) {
+  const g = group(), d = groupData(g.id), ps = people(g).filter(p => !p.former || d.expenses.some(e => e.id === id));
+  const e = id ? d.expenses.find(x => x.id === id) : null;
+  const st = {
+    desc: e?.desc || '', amount: e ? (e.amount / 100).toString() : '', paidBy: e?.paidBy || S.user.uid,
+    mode: e?.mode || 'equal', date: e?.date || todayStr(), note: e?.note || '',
+    ticked: new Set(e ? Object.keys(e.shares || {}) : ps.filter(p => !p.former).map(p => p.id)),
+    inputs: e?.inputs ? { ...e.inputs } : {}
+  };
+  const cur = g.currency || 'INR', sym = (fmt(0, cur).match(/[^\d.,\s]+/) || ['₹'])[0];
+  openSheet(`<h2>${e ? 'Edit expense' : 'Add expense'}</h2>
+    <label class="lbl" for="xDesc">What was it for?</label>
+    <input class="input" id="xDesc" maxlength="80" placeholder="Dinner, cab, rent…" value="${esc(st.desc)}">
+    <label class="lbl" for="xAmt">Amount</label>
+    <div class="bigamt"><span>${esc(sym)}</span><input id="xAmt" inputmode="decimal" placeholder="0" value="${esc(st.amount)}"></div>
+    <label class="lbl" for="xPaid">Paid by</label>
+    <select class="input" id="xPaid">${ps.map(p => `<option value="${esc(p.id)}" ${p.id === st.paidBy ? 'selected' : ''}>${esc(p.id === S.user.uid ? 'You' : p.name)}</option>`).join('')}</select>
+    <label class="lbl">Split between (tick everyone who shares it)</label>
+    <div class="seg" style="margin-top:0" id="xMode">${[['equal', 'Equally'], ['exact', 'Exact amounts'], ['shares', 'By shares']].map(([k, t]) => `<button type="button" aria-pressed="${st.mode === k}" data-m="${k}">${t}</button>`).join('')}</div>
+    <div style="display:flex;gap:8px;margin:10px 0 8px"><button type="button" class="btn plain" id="xAll" style="min-height:36px;font-size:14px">Tick all</button><button type="button" class="btn plain" id="xNone" style="min-height:36px;font-size:14px">Untick all</button></div>
+    <div class="who" id="xWho"></div>
+    <div class="err" id="xErr"></div>
+    <label class="lbl" for="xDate">Date</label>
+    <input class="input" id="xDate" type="date" value="${esc(st.date)}">
+    <label class="lbl" for="xNote">Note (optional)</label>
+    <input class="input" id="xNote" maxlength="140" value="${esc(st.note)}">
+    <div class="actions">${e ? '<button class="btn danger" id="xDel">Delete</button>' : '<button class="btn ghost" id="xCancel">Cancel</button>'}<button class="btn" id="xSave">Save</button></div>`, root => {
+    const draw = () => {
+      const total = toMinor(root.querySelector('#xAmt').value);
+      const ids = ps.map(p => p.id).filter(i => st.ticked.has(i));
+      const r = computeShares(total, st.mode, ids, st.inputs);
+      root.querySelector('#xWho').innerHTML = ps.map(p => {
+        const on = st.ticked.has(p.id);
+        const field = st.mode === 'equal' ? '' : `<input class="val" data-in="${esc(p.id)}" inputmode="decimal" ${on ? '' : 'disabled'} placeholder="${st.mode === 'shares' ? '1' : '0'}" value="${esc(st.inputs[p.id] ?? '')}" aria-label="${st.mode === 'shares' ? 'Shares' : 'Amount'} for ${esc(p.name)}">`;
+        return `<label class="${on ? 'on' : ''}"><input type="checkbox" data-tick="${esc(p.id)}" ${on ? 'checked' : ''}>${avatar(p, 32)}
+          <span><b style="font-weight:600">${esc(p.id === S.user.uid ? 'You' : p.name)}</b><br><span class="muted share" style="font-size:13px">${on && r.shares?.[p.id] != null ? fmt(r.shares[p.id], cur) : '—'}</span></span>${field}</label>`;
+      }).join('');
+      root.querySelector('#xErr').textContent = total > 0 ? (r.error || '') : '';
+    };
+    const redrawShares = () => { // update only the numbers, so typing isn't interrupted
+      const total = toMinor(root.querySelector('#xAmt').value);
+      const ids = ps.map(p => p.id).filter(i => st.ticked.has(i));
+      const r = computeShares(total, st.mode, ids, st.inputs);
+      root.querySelectorAll('#xWho label').forEach((lb, i) => { const id = ps[i].id; lb.querySelector('.share').textContent = st.ticked.has(id) && r.shares?.[id] != null ? fmt(r.shares[id], cur) : '—'; });
+      root.querySelector('#xErr').textContent = total > 0 ? (r.error || '') : '';
+    };
+    draw();
+    root.querySelector('#xAmt').addEventListener('input', redrawShares);
+    root.querySelector('#xWho').addEventListener('input', ev => { const k = ev.target.dataset.in; if (k) { st.inputs[k] = ev.target.value; redrawShares(); } });
+    root.querySelector('#xWho').addEventListener('change', ev => { const k = ev.target.dataset.tick; if (k) { ev.target.checked ? st.ticked.add(k) : st.ticked.delete(k); draw(); } });
+    root.querySelector('#xMode').addEventListener('click', ev => { const m = ev.target.closest('button')?.dataset.m; if (!m) return; st.mode = m; root.querySelectorAll('#xMode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m)); draw(); });
+    root.querySelector('#xAll').onclick = () => { ps.forEach(p => st.ticked.add(p.id)); draw(); };
+    root.querySelector('#xNone').onclick = () => { st.ticked.clear(); draw(); };
+    root.querySelector('#xCancel') && (root.querySelector('#xCancel').onclick = closeSheet);
+    root.querySelector('#xDel') && (root.querySelector('#xDel').onclick = async () => {
+      if (!confirm('Delete this expense for everyone in the group?')) return;
+      await S.store.remove(g.id, 'expenses', e.id); closeSheet(); toast('Expense deleted');
+    });
+    root.querySelector('#xSave').onclick = async () => {
+      const total = toMinor(root.querySelector('#xAmt').value);
+      const ids = ps.map(p => p.id).filter(i => st.ticked.has(i));
+      const r = computeShares(total, st.mode, ids, st.inputs);
+      const desc = root.querySelector('#xDesc').value.trim();
+      if (!desc) { root.querySelector('#xErr').textContent = 'Add a short description'; return; }
+      if (r.error) { root.querySelector('#xErr').textContent = r.error; return; }
+      const shares = Object.fromEntries(Object.entries(r.shares).filter(([, v]) => v > 0));
+      const inputs = st.mode === 'equal' ? {} : Object.fromEntries(ids.map(i => [i, String(st.inputs[i] ?? '')]));
+      const doc = { desc, amount: total, paidBy: root.querySelector('#xPaid').value, mode: st.mode, shares, inputs,
+        date: root.querySelector('#xDate').value || todayStr(), note: root.querySelector('#xNote').value.trim(), editedBy: S.user.uid };
+      const btn = root.querySelector('#xSave'); btn.disabled = true; btn.textContent = 'Saving…';
+      try {
+        if (e) await S.store.update(g.id, 'expenses', e.id, doc); else await S.store.add(g.id, 'expenses', { ...doc, createdBy: S.user.uid });
+        closeSheet(); toast(e ? 'Expense updated' : 'Expense added');
+      } catch (err) { btn.disabled = false; btn.textContent = 'Save'; root.querySelector('#xErr').textContent = 'Could not save: ' + (err.message || err); }
+    };
+  });
+}
+
+function openSettle(from, to, amt, id) {
+  const g = group(), d = groupData(g.id), ps = people(g), cur = g.currency || 'INR';
+  const s = id ? d.settlements.find(x => x.id === id) : null;
+  from = s?.from || from || S.user.uid; to = s?.to || to || ps.find(p => p.id !== from)?.id;
+  const amount = s ? s.amount : amt;
+  const opts = sel => ps.map(p => `<option value="${esc(p.id)}" ${p.id === sel ? 'selected' : ''}>${esc(p.id === S.user.uid ? 'You' : p.name)}</option>`).join('');
+  const recv = ps.find(p => p.id === to);
+  openSheet(`<h2>${s ? 'Edit payment' : 'Record a payment'}</h2>
+    <p class="muted" style="margin:0">Use this when someone pays another person back in cash, UPI or bank transfer.</p>
+    <label class="lbl" for="pFrom">Who paid</label><select class="input" id="pFrom">${opts(from)}</select>
+    <label class="lbl" for="pTo">Who received it</label><select class="input" id="pTo">${opts(to)}</select>
+    <label class="lbl" for="pAmt">Amount</label><div class="bigamt"><span>${esc((fmt(0, cur).match(/[^\d.,\s]+/) || ['₹'])[0])}</span><input id="pAmt" inputmode="decimal" value="${amount ? (amount / 100).toString() : ''}"></div>
+    <label class="lbl" for="pDate">Date</label><input class="input" id="pDate" type="date" value="${esc(s?.date || todayStr())}">
+    <label class="lbl" for="pNote">Note (optional)</label><input class="input" id="pNote" maxlength="120" value="${esc(s?.note || '')}" placeholder="GPay, cash…">
+    <div class="err" id="pErr"></div>
+    ${!s && from === S.user.uid && recv?.upi && cur === 'INR' && amount ? `<a class="btn ghost wide" style="display:grid;place-items:center;text-decoration:none;margin-top:8px" href="${esc(upiLink(recv, amount, g.name))}">Open UPI app to pay ${esc(recv.name)}</a>` : ''}
+    <div class="actions">${s ? '<button class="btn danger" id="pDel">Delete</button>' : '<button class="btn ghost" id="pCancel">Cancel</button>'}<button class="btn" id="pSave">Save payment</button></div>`, root => {
+    root.querySelector('#pCancel') && (root.querySelector('#pCancel').onclick = closeSheet);
+    root.querySelector('#pDel') && (root.querySelector('#pDel').onclick = async () => { if (!confirm('Delete this payment?')) return; await S.store.remove(g.id, 'settlements', s.id); closeSheet(); toast('Payment deleted'); });
+    root.querySelector('#pSave').onclick = async () => {
+      const f = root.querySelector('#pFrom').value, t = root.querySelector('#pTo').value, a = toMinor(root.querySelector('#pAmt').value);
+      if (f === t) { root.querySelector('#pErr').textContent = 'Pick two different people'; return; }
+      if (!(a > 0)) { root.querySelector('#pErr').textContent = 'Enter the amount'; return; }
+      const doc = { from: f, to: t, amount: a, date: root.querySelector('#pDate').value || todayStr(), note: root.querySelector('#pNote').value.trim() };
+      try {
+        if (s) await S.store.update(g.id, 'settlements', s.id, doc); else await S.store.add(g.id, 'settlements', { ...doc, createdBy: S.user.uid });
+        closeSheet(); toast('Payment recorded');
+      } catch (err) { root.querySelector('#pErr').textContent = 'Could not save: ' + (err.message || err); }
+    };
+  });
+}
+
+function openNewGroup() {
+  openSheet(`<h2>New group</h2>
+    <label class="lbl" for="gName">Group name</label><input class="input" id="gName" maxlength="60" placeholder="Goa trip, Flat 302, Friday dinners…">
+    <label class="lbl" for="gCur">Currency</label>
+    <select class="input" id="gCur">${['INR', 'USD', 'EUR', 'GBP', 'AED', 'SGD', 'THB', 'NPR', 'LKR'].map(c => `<option>${c}</option>`).join('')}</select>
+    <div class="err" id="gErr"></div>
+    <div class="actions"><button class="btn ghost" id="gCancel">Cancel</button><button class="btn" id="gSave">Create</button></div>`, root => {
+    root.querySelector('#gCancel').onclick = closeSheet;
+    root.querySelector('#gSave').onclick = async () => {
+      const name = root.querySelector('#gName').value.trim();
+      if (!name) { root.querySelector('#gErr').textContent = 'Give the group a name'; return; }
+      const me = S.user.uid;
+      try {
+        const id = await S.store.createGroup({ name, currency: root.querySelector('#gCur').value, members: [me], createdBy: me,
+          inviteCode: rid(10), memberInfo: { [me]: myInfo() }, guests: {} });
+        closeSheet(); S.gid = id; S.tab = 'expenses'; toast('Group created. Invite your friends!'); render();
+      } catch (err) { root.querySelector('#gErr').textContent = 'Could not create: ' + (err.message || err); }
+    };
+  });
+}
+function myInfo() { return { name: S.profile?.name || S.user.name || 'Me', photo: S.user.photo || '', upi: S.profile?.upi || '' }; }
+
+function inviteLink(g) {
+  const base = location.origin + location.pathname;
+  const cfg = (window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey) || S.store.kind === 'demo' ? '' : '&cfg=' + b64e(JSON.stringify(S.cfg));
+  return `${base}${S.store.kind === 'demo' ? '?demo' : ''}#join=${g.id}.${g.inviteCode}${cfg}`;
+}
+function openInvite() {
+  const g = group(), link = inviteLink(g);
+  openSheet(`<h2>Invite friends</h2>
+    <p class="muted" style="margin:0">Send this link. They sign in with Google and join <b>${esc(g.name)}</b> straight away.</p>
+    <label class="lbl">Invite link</label><input class="input" id="iLink" readonly value="${esc(link)}">
+    <div class="actions"><button class="btn ghost" id="iCopy">Copy link</button><button class="btn" id="iShare">Share…</button></div>
+    <label class="lbl">Or share this code</label><div class="input" style="display:flex;align-items:center;font-weight:800;letter-spacing:.04em;overflow-wrap:anywhere">${esc(g.id + '.' + g.inviteCode)}</div>
+    <h2 style="font-size:18px;margin-top:24px">Someone without the app?</h2>
+    <p class="muted" style="margin:0">Add them by name to split with them anyway. Only app users can add expenses.</p>
+    <div style="display:flex;gap:8px;margin-top:10px"><input class="input" id="iGuest" maxlength="40" placeholder="Name"><button class="btn" id="iAdd">Add</button></div>`, root => {
+    root.querySelector('#iCopy').onclick = async () => { try { await navigator.clipboard.writeText(link); toast('Link copied'); } catch { root.querySelector('#iLink').select(); toast('Select and copy the link'); } };
+    root.querySelector('#iShare').onclick = async () => {
+      const text = `Join “${g.name}” on Splitkar to split expenses: ${link}`;
+      if (navigator.share) { try { await navigator.share({ title: 'Splitkar', text, url: link }); } catch {} }
+      else { location.href = 'https://wa.me/?text=' + encodeURIComponent(text); }
+    };
+    root.querySelector('#iAdd').onclick = async () => {
+      const n = root.querySelector('#iGuest').value.trim(); if (!n) return;
+      await S.store.updateGroup(g.id, { ['guests.x_' + rid(8)]: { name: n } }); root.querySelector('#iGuest').value = ''; toast(n + ' added');
+    };
+  });
+}
+
+function openSettings() {
+  const g = group(), d = groupData(g.id), ps = people(g), owner = g.createdBy === S.user.uid;
+  const ids = ps.map(p => p.id), net = nets(d.expenses, d.settlements, ids);
+  openSheet(`<h2>Group settings</h2>
+    <label class="lbl" for="sName">Name</label><input class="input" id="sName" maxlength="60" value="${esc(g.name)}">
+    <label class="lbl" for="sCur">Currency</label><select class="input" id="sCur">${['INR', 'USD', 'EUR', 'GBP', 'AED', 'SGD', 'THB', 'NPR', 'LKR'].map(c => `<option ${c === g.currency ? 'selected' : ''}>${c}</option>`).join('')}</select>
+    <button class="btn wide" style="margin-top:12px" id="sSave">Save</button>
+    <label class="lbl">People</label>
+    <div class="list" style="margin-top:0">${ps.filter(p => !p.former).map(p => `<div class="card">${avatar(p)}<span class="grow"><span class="t">${esc(p.id === S.user.uid ? 'You' : p.name)}</span>
+      <span class="s" style="display:block">${p.guest ? 'Added by name' : 'App user'}${p.upi ? ' · UPI ' + esc(p.upi) : ''}</span></span>
+      ${p.guest && !net[p.id] ? `<button class="btn danger" style="min-height:36px" data-rm="${esc(p.id)}">Remove</button>` : ''}</div>`).join('')}</div>
+    <div class="actions" style="flex-direction:column">
+      <button class="btn ghost" id="sCsv">Copy expenses as a table</button>
+      <button class="btn danger" id="sLeave">${net[S.user.uid] ? 'Leave group (settle up first)' : 'Leave group'}</button>
+      ${owner ? '<button class="btn danger" id="sDelete">Delete group for everyone</button>' : ''}
+    </div>`, root => {
+    root.querySelector('#sSave').onclick = async () => { await S.store.updateGroup(g.id, { name: root.querySelector('#sName').value.trim() || g.name, currency: root.querySelector('#sCur').value }); closeSheet(); toast('Saved'); };
+    root.querySelectorAll('[data-rm]').forEach(b => b.onclick = async () => { await S.store.updateGroup(g.id, { ['guests.' + b.dataset.rm]: S.store.kind === 'demo' ? null : (await import(FB + 'firebase-firestore.js')).deleteField() }); closeSheet(); toast('Removed'); });
+    root.querySelector('#sCsv').onclick = async () => {
+      const rows = [['Date', 'Description', 'Amount', 'Paid by', ...ps.map(p => p.name)]];
+      for (const e of d.expenses) rows.push([e.date, e.desc, (e.amount / 100).toFixed(2), nameOf(g, e.paidBy), ...ps.map(p => ((e.shares?.[p.id] || 0) / 100).toFixed(2))]);
+      const tsv = rows.map(r => r.map(c => String(c ?? '').replace(/\t/g, ' ')).join('\t')).join('\n');
+      try { await navigator.clipboard.writeText(tsv); toast('Copied. Paste into Sheets or Excel'); } catch { toast('Copy not allowed here'); }
+    };
+    root.querySelector('#sLeave').onclick = async () => {
+      if (net[S.user.uid]) { toast('Settle your balance before leaving'); return; }
+      if (!confirm('Leave this group?')) return;
+      await S.store.updateGroup(g.id, { ['formerInfo.' + S.user.uid]: { name: myInfo().name } });
+      await S.store.removeMember(g.id, S.user.uid); closeSheet(); S.gid = null; render();
+    };
+    root.querySelector('#sDelete') && (root.querySelector('#sDelete').onclick = async () => {
+      if (!confirm(`Delete “${g.name}” and all its expenses for everyone?`)) return;
+      await S.store.deleteGroup(g.id); closeSheet(); S.gid = null; toast('Group deleted'); render();
+    });
+  });
+}
+
+function openProfile() {
+  openSheet(`<h2>Your profile</h2>
+    <div style="display:flex;gap:12px;align-items:center;margin-top:8px">${avatar({ id: S.user.uid, name: S.profile?.name || S.user.name, photo: S.user.photo }, 52)}<div><b>${esc(S.user.name || '')}</b><div class="muted" style="font-size:14px">${esc(S.user.email || '')}</div></div></div>
+    <label class="lbl" for="mName">Name your friends see</label><input class="input" id="mName" maxlength="40" value="${esc(S.profile?.name || S.user.name || '')}">
+    <label class="lbl" for="mUpi">Your UPI ID (optional)</label><input class="input" id="mUpi" maxlength="60" placeholder="name@okaxis" value="${esc(S.profile?.upi || '')}">
+    <p class="muted" style="font-size:13px;margin:6px 0 0">Friends who owe you get a “Pay by UPI” button that opens GPay, PhonePe or Paytm with the amount filled in.</p>
+    <div class="actions"><button class="btn ghost" id="mOut">Sign out</button><button class="btn" id="mSave">Save</button></div>`, root => {
+    root.querySelector('#mOut').onclick = async () => { closeSheet(); await S.store.signOut(); };
+    root.querySelector('#mSave').onclick = async () => {
+      const p = { name: root.querySelector('#mName').value.trim() || S.user.name, upi: root.querySelector('#mUpi').value.trim() };
+      await S.store.saveProfile(S.user.uid, p); S.profile = { ...S.profile, ...p };
+      // keep the name and UPI ID shown in each group up to date
+      for (const g of S.groups) await S.store.updateGroup(g.id, { ['memberInfo.' + S.user.uid]: myInfo() });
+      closeSheet(); toast('Profile saved');
+    };
+  });
+}
+
+function openJoinCode() {
+  openSheet(`<h2>Join a group</h2><label class="lbl" for="jCode">Invite code or link</label>
+    <input class="input" id="jCode" placeholder="Paste the code or the whole link"><div class="err" id="jErr"></div>
+    <div class="actions"><button class="btn ghost" id="jCancel">Cancel</button><button class="btn" id="jGo">Join</button></div>`, root => {
+    root.querySelector('#jCancel').onclick = closeSheet;
+    root.querySelector('#jGo').onclick = async () => {
+      const v = root.querySelector('#jCode').value.trim(), m = v.match(/join=([^&\s]+)/), code = m ? decodeURIComponent(m[1]) : v;
+      const [gid, c] = code.split('.');
+      if (!gid || !c) { root.querySelector('#jErr').textContent = 'That code doesn’t look right'; return; }
+      try { await doJoin(gid, c); closeSheet(); } catch (e) { root.querySelector('#jErr').textContent = 'Could not join. Check the code with your friend.'; }
+    };
+  });
+}
+async function doJoin(gid, code) {
+  if (!S.groups.some(g => g.id === gid)) await S.store.joinGroup(gid, code, S.user.uid, myInfo());
+  S.gid = gid; S.tab = 'expenses'; toast('You joined the group 🎉'); render();
+}
+
+// ---------------------------------------------------------------- render + events
+function render() {
+  if (!S.store) return;
+  if (!S.user) { renderLogin(); return; }
+  if (S.gid) renderGroup(); else renderHome();
+}
+document.addEventListener('click', async ev => {
+  const b = ev.target.closest('[data-act]'); if (!b) return;
+  const a = b.dataset.act;
+  try {
+    if (a === 'signin') { b.disabled = true; await S.store.signIn(); b.disabled = false; }
+    else if (a === 'saveCfg') {
+      const c = parsePastedConfig($('#cfgText').value);
+      if (!c) { $('#cfgErr').textContent = 'Couldn’t find apiKey, authDomain and projectId in that text.'; return; }
+      LS.set('splitkar_cfg', c); location.reload();
+    }
+    else if (a === 'open') { S.gid = b.dataset.id; S.tab = 'expenses'; render(); window.scrollTo(0, 0); }
+    else if (a === 'home') { S.gid = null; render(); }
+    else if (a === 'tab') { S.tab = b.dataset.tab; render(); }
+    else if (a === 'bal') { S.balMode = b.dataset.m; LS.set('splitkar_bal', S.balMode); render(); }
+    else if (a === 'editExp') openExpense(b.dataset.id);
+    else if (a === 'editPay') openSettle(null, null, null, b.dataset.id);
+    else if (a === 'settle') openSettle(b.dataset.from, b.dataset.to, +b.dataset.amt);
+    else if (a === 'invite') openInvite();
+    else if (a === 'settings') openSettings();
+    else if (a === 'profile') openProfile();
+    else if (a === 'joinCode') openJoinCode();
+  } catch (e) {
+    console.error(e); b.disabled = false;
+    const msg = e.code === 'auth/unauthorized-domain' ? 'This web address isn’t allowed yet. Add it under Firebase → Authentication → Settings → Authorized domains.' : (e.message || String(e));
+    if (!S.user) renderLogin(msg); else toast(msg);
+  }
+});
+
+async function start() {
+  S.balMode = LS.get('splitkar_bal', 'people');
+  const h = readHash();
+  if (h.join) S.pendingJoin = h.join;
+  const demo = new URLSearchParams(location.search).has('demo');
+  S.cfg = demo ? null : getConfig();
+  if (!demo && !S.cfg) { renderSetup(); return; }
+  try { S.store = demo ? demoStore() : await firebaseStore(S.cfg); }
+  catch (e) { $('#main').innerHTML = `<div class="empty"><b>Couldn’t load</b>${esc(e.message || e)}<br><br>Check your internet connection and reload.</div>`; return; }
+  let groupsUnsub = null;
+  S.store.onAuth(async u => {
+    groupsUnsub && groupsUnsub(); groupsUnsub = null;
+    Object.values(S.unsub).forEach(f => f && f()); S.unsub = {}; S.data = {};
+    S.user = u; S.groups = [];
+    if (!u) { render(); return; }
+    S.profile = (await S.store.getProfile(u.uid).catch(() => null)) || null;
+    if (!S.profile) { S.profile = { name: u.name || 'Me', upi: '' }; S.store.saveProfile(u.uid, S.profile).catch(() => {}); }
+    let first = true;
+    groupsUnsub = S.store.watchGroups(u.uid, async gs => {
+      S.groups = gs;
+      if (first && S.pendingJoin) {
+        first = false; const [gid, code] = S.pendingJoin.split('.'); S.pendingJoin = null;
+        history.replaceState(null, '', location.pathname + location.search);
+        try { await doJoin(gid, code); } catch (e) { console.warn(e); toast('That invite link didn’t work. Ask your friend for a new one.'); }
+      }
+      first = false;
+      render();
+    }, e => { console.warn(e); toast('Can’t load groups: ' + (e.code || e.message)); });
+    render();
+  });
+}
+start();
+}
+</script>
+</body>
+</html>

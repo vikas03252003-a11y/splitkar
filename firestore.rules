@@ -1,0 +1,48 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function groupDoc(gid) { return get(/databases/$(database)/documents/groups/$(gid)); }
+    function isMember(gid) { return signedIn() && request.auth.uid in groupDoc(gid).data.members; }
+
+    // Each person's own profile (name, UPI ID). Anyone signed in can read names.
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow write: if signedIn() && request.auth.uid == uid;
+    }
+
+    match /groups/{gid} {
+      // Only members can see a group
+      allow read: if signedIn() && request.auth.uid in resource.data.members;
+
+      // You create a group with yourself as the only member
+      allow create: if signedIn()
+        && request.resource.data.members == [request.auth.uid]
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.inviteCode is string
+        && request.resource.data.inviteCode.size() >= 8;
+
+      // Members can edit the group. Someone new can join only with the right invite code,
+      // and may only add themselves.
+      allow update: if signedIn() && (
+        request.auth.uid in resource.data.members
+        || (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'memberInfo', 'joinCode'])
+          && request.resource.data.joinCode == resource.data.inviteCode
+          && request.resource.data.members == resource.data.members.concat([request.auth.uid])
+        )
+      );
+
+      // Only the person who created the group can delete it
+      allow delete: if signedIn() && resource.data.createdBy == request.auth.uid;
+
+      match /expenses/{eid} {
+        allow read, create, update, delete: if isMember(gid);
+      }
+      match /settlements/{sid} {
+        allow read, create, update, delete: if isMember(gid);
+      }
+    }
+  }
+}
